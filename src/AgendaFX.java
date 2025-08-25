@@ -12,6 +12,7 @@ import javafx.stage.Stage;
 import java.sql.SQLException;
 
 public class AgendaFX extends Application {
+
     private ListView<Persona> listaPersonas;
     private ListView<Telefono> listaTelefonos;
     private ObservableList<Persona> personas;
