@@ -34,6 +34,7 @@ public class PersonaDAO {
     }
 
     // Versión original (con parámetros sueltos)
+
     // Metodo para agregar persona
     public void agregarPersona(String nombre) throws SQLException {
         String sql = "INSERT INTO personas(nombre) VALUES(?)";
