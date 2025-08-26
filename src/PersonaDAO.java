@@ -17,8 +17,6 @@ public class PersonaDAO {
         }
     }
 
-    // MÉTODOS PARA PERSONAS
-
     //Metodo para listar la informacion de la persona
     public List<Persona> listarPersonas() throws SQLException {
         List<Persona> lista = new ArrayList<>();
@@ -28,8 +26,7 @@ public class PersonaDAO {
             while (rs.next()) {
                 lista.add(new Persona(
                         rs.getInt("id"),
-                        rs.getString("nombre"),
-                        rs.getString("direccion")
+                        rs.getString("nombre")
                 ));
             }
         }
@@ -38,22 +35,82 @@ public class PersonaDAO {
 
     // Versión original (con parámetros sueltos)
     // Metodo para agregar persona
-    public void agregarPersona(String nombre, String direccion) throws SQLException {
-        String sql = "INSERT INTO Personas(nombre, direccion) VALUES(?, ?)";
+    public void agregarPersona(String nombre) throws SQLException {
+        String sql = "INSERT INTO Personas(nombre) VALUES(?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, nombre);
-            ps.setString(2, direccion);
+            ps.executeUpdate();
+        }
+    }
+
+    // ---- DIRECCIONES ----
+    public List<Direccion> listarDirecciones(int personaId) throws SQLException {
+        List<Direccion> lista = new ArrayList<>();
+        String sql = "SELECT d.id, d.direccion " +
+                "FROM Direcciones d " +
+                "JOIN Persona_Direccion pd ON d.id = pd.direccionId " +
+                "WHERE pd.personaId=?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, personaId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    lista.add(new Direccion(
+                            rs.getInt("id"),
+                            rs.getString("direccion")
+                    ));
+                }
+            }
+        }
+        return lista;
+    }
+
+    public void agregarDireccion(int personaId, String direccion) throws SQLException {
+        // 1. Insertar o reutilizar la dirección
+        int direccionId = -1;
+        String sqlCheck = "SELECT id FROM Direcciones WHERE direccion=?";
+        try (PreparedStatement ps = conn.prepareStatement(sqlCheck)) {
+            ps.setString(1, direccion);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    direccionId = rs.getInt("id");
+                }
+            }
+        }
+        if (direccionId == -1) {
+            String sqlInsert = "INSERT INTO Direcciones(direccion) VALUES(?)";
+            try (PreparedStatement ps = conn.prepareStatement(sqlInsert, Statement.RETURN_GENERATED_KEYS)) {
+                ps.setString(1, direccion);
+                ps.executeUpdate();
+                try (ResultSet rs = ps.getGeneratedKeys()) {
+                    if (rs.next()) direccionId = rs.getInt(1);
+                }
+            }
+        }
+
+        // 2. Relacionar con la persona
+        String sqlRel = "INSERT INTO Persona_Direccion(personaId, direccionId) VALUES(?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sqlRel)) {
+            ps.setInt(1, personaId);
+            ps.setInt(2, direccionId);
             ps.executeUpdate();
         }
     }
 
     // Metodo para cambiar algun dato en una persona
-    public void actualizarPersona(int id, String nombre, String direccion) throws SQLException {
-        String sql = "UPDATE Personas SET nombre=?, direccion=? WHERE id=?";
+    public void actualizarPersona(int id, String nombre) throws SQLException {
+        String sql = "UPDATE Personas SET nombre=? WHERE id=?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, nombre);
-            ps.setString(2, direccion);
-            ps.setInt(3, id);
+            ps.setInt(2, id);
+            ps.executeUpdate();
+        }
+    }
+
+    public void eliminarDireccion(int personaId, int direccionId) throws SQLException {
+        String sql = "DELETE FROM Persona_Direccion WHERE personaId=? AND direccionId=?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, personaId);
+            ps.setInt(2, direccionId);
             ps.executeUpdate();
         }
     }
@@ -69,11 +126,11 @@ public class PersonaDAO {
 
     // Sobrecargas que aceptan Persona directamente
     public void agregarPersona(Persona p) throws SQLException {
-        agregarPersona(p.getNombre(), p.getDireccion());
+        agregarPersona(p.getNombre());
     }
 
     public void actualizarPersona(Persona p) throws SQLException {
-        actualizarPersona(p.getId(), p.getNombre(), p.getDireccion());
+        actualizarPersona(p.getId(), p.getNombre());
     }
 
     // MÉTODOS PARA TELÉFONOS
